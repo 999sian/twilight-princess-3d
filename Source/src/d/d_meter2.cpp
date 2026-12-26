@@ -9,29 +9,44 @@
 
 #include "d/d_meter2.h"
 #if defined(DUSK_TARGET_3DS)
+#include "helpers/gameplay_options.h"
+#include "helpers/options/infiniteHearts.h"
 #include "../../platforms/3ds/runtime/player_options.hpp"
 #endif
 #include "JSystem/JKernel/JKRExpHeap.h"
 #include "d/d_camera.h"
 #include "d/d_demo.h"
 #include "d/d_scope.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/infiniteArrows.h"
+#endif
 #include "d/d_timer.h"
 #include "d/d_menu_window_HIO.h"
 #include "d/d_meter2_draw.h"
 #include "d/d_meter2_info.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/infiniteSeeds.h"
+#endif
 #include "d/d_meter_HIO.h"
 #include "d/d_meter_button.h"
 #include "d/d_meter_haihai.h"
 #include "d/d_meter_hakusha.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/infiniteBombs.h"
+#endif
 #include "d/d_meter_map.h"
 #include "d/d_meter_string.h"
 #include "f_op/f_op_msg_mng.h"
 #include "d/actor/d_a_horse.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/infiniteOil.h"
+#endif
 #include <cstring>
 #if TARGET_PC
 #include "dusk/memory.h"
 #endif
 #if defined(DUSK_TARGET_3DS)
+#include "helpers/options/infiniteOxygen.h"
 #include "../../platforms/3ds/runtime/companion_bridge.hpp"
 #endif
 
@@ -49,6 +64,9 @@ f32 dGetUserHudScale() {
 }  // namespace
 
 #include "d_meter2_vdt.inc"
+#endif
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/infiniteRupees.h"
 #endif
 
 int dMeter2_c::_create() {
@@ -703,6 +721,13 @@ void dMeter2_c::moveLife() {
         draw_life = true;
     }
 
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::infiniteHearts && dusk::options::inGameplay()) {
+        dComIfGp_clearItemLifeCount();
+        dComIfGs_setLife((dComIfGs_getMaxLife() / 5) * 4);
+    }
+#endif
+
     f32 item_life_count = dComIfGp_getItemLifeCount();
     f32 tmp = 0.0f;
     if (item_life_count != tmp) {
@@ -840,6 +865,14 @@ void dMeter2_c::moveKantera() {
         draw_kantera = true;
     }
 
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::infiniteOil && dusk::options::inGameplay() &&
+        dComIfGs_getItem(SLOT_1, true) == dItemNo_KANTERA_e) {
+        dComIfGp_clearItemOilCount();
+        dComIfGs_setOil(dComIfGs_getMaxOil());
+    }
+#endif
+
     if (dComIfGp_getItemOilCount() != 0) {
         if (draw_kantera == 0) {
             var_r7 = dComIfGs_getMaxOil();
@@ -961,6 +994,13 @@ void dMeter2_c::moveOxygen() {
         dComIfGp_clearMaxOxygenCount();
         draw_oxygen = true;
     }
+
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::infiniteOxygen && dComIfGp_getOxygenShowFlag() && dusk::options::inGameplay()) {
+        dComIfGp_clearOxygenCount();
+        dComIfGp_setOxygen(dComIfGp_getMaxOxygen());
+    }
+#endif
 
     if (dComIfGp_getOxygenCount() != 0) {
         if (draw_oxygen == 0) {
@@ -1167,8 +1207,20 @@ void dMeter2_c::moveRupee() {
     s32 temp_r0;
 
     temp_r5 = dComIfGs_getRupeeMax();
+#if defined(DUSK_TARGET_3DS)
+    // Clamp before narrowing: Magic Armor can absorb an instant-death hit.
+    s32 r29 = 0;
+#else
     s16 r29 = 0;
+#endif
     bool draw_rupee = false;
+
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::infiniteRupees && dusk::options::inGameplay()) {
+        dComIfGp_clearItemRupeeCount();
+        dComIfGs_setRupee(temp_r5);
+    }
+#endif
 
     if (dComIfGp_getItemRupeeCount() != 0) {
         r29 = dComIfGs_getRupee() + dComIfGp_getItemRupeeCount();
@@ -2711,6 +2763,9 @@ void dMeter2_c::moveBombNum() {
 
         if (temp_r31 != dItemNo_NONE_e && temp_r31 != dItemNo_BOMB_BAG_LV1_e) {
             if (g_mwHIO.getBombFlag() ||
+#if defined(DUSK_TARGET_3DS)
+                (dusk::options::infiniteBombs && dusk::options::inGameplay()) ||
+#endif
                 (dMeter2Info_getMiniGameItemSetFlag() == 1 && i == dMeter2Info_getRentalBombBag()))
             {
                 if (dComIfGs_getBombMax(temp_r28) != dComIfGs_getBombNum(i)) {
@@ -2822,7 +2877,14 @@ void dMeter2_c::moveArrowNum() {
     u8 var_r27;
     u8 var_r6_2;
 
-    if (g_mwHIO.getArrowFlag() || dMeter2Info_getMiniGameItemSetFlag() == 1) {
+    bool refill = g_mwHIO.getArrowFlag() || dMeter2Info_getMiniGameItemSetFlag() == 1;
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::infiniteArrows && dusk::options::inGameplay()) {
+        const u8 bow = dComIfGs_getItem(SLOT_4, false);
+        refill = refill || bow == dItemNo_BOW_e || bow == dItemNo_LIGHT_ARROW_e;
+    }
+#endif
+    if (refill) {
         if (dComIfGs_getArrowMax() != dComIfGs_getArrowNum()) {
             dComIfGp_setItemArrowNumCount(dComIfGs_getArrowMax());
         }
@@ -2902,7 +2964,13 @@ void dMeter2_c::moveArrowNum() {
 }
 
 void dMeter2_c::movePachinkoNum() {
-    if (g_mwHIO.getPachinkoFlag()) {
+    bool refill = g_mwHIO.getPachinkoFlag();
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::infiniteSeeds && dusk::options::inGameplay()) {
+        refill = refill || dComIfGs_getItem(SLOT_23, true) == dItemNo_PACHINKO_e;
+    }
+#endif
+    if (refill) {
         if (dComIfGs_getPachinkoNum() != dComIfGs_getPachinkoMax()) {
             u8 max = dComIfGs_getPachinkoMax();
             dComIfGp_setItemPachinkoNumCount(max);

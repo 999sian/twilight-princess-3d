@@ -3,9 +3,15 @@
  * Player Swim action handling
  */
 
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/invertAirSwimX.h"
+#endif
 #include "d/actor/d_a_alink.h"
 #include "d/d_com_inf_game.h"
 #include "f_op/f_op_kankyo_mng.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/holdToMash.h"
+#endif
 
 BOOL daAlink_c::checkZoraWearMaskDraw() {
     return checkZoraWearAbility() && !checkNoResetFlg0(FLG0_SWIM_UP);
@@ -216,7 +222,12 @@ void daAlink_c::setSpeedAndAngleSwim() {
             if (checkEventRun()) {
                 var_r28 = mMoveAngle;
             } else {
+#if defined(DUSK_TARGET_3DS)
+                const f32 turn = 16384.0f * cM_ssin(mStickAngle);
+                var_r28 = shape_angle.y + (dusk::options::invertAirSwimX ? -turn : turn);
+#else
                 var_r28 = shape_angle.y + (16384.0f * cM_ssin(mStickAngle) IF_ALINK_DESKTOP(* (dusk::getSettings().game.invertAirSwimX ? -1.0f : 1.0f)));
+#endif
             }
 
             cLib_addCalcAngleS(&shape_angle.y, var_r28, mpHIO->mSwim.m.mUnderwaterTurnRate, mpHIO->mSwim.m.mUnderwaterMaxTurn, mpHIO->mSwim.m.mUnderwaterMinTurn);
@@ -630,6 +641,10 @@ int daAlink_c::checkSwimOutAction() {
     return 0;
 }
 
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/invertAirSwimY.h"
+#endif
+
 void daAlink_c::setSwimMoveAnime() {
     daPy_frameCtrl_c* framectrl_under0 = &mUnderFrameCtrl[0];
     daPy_frameCtrl_c* framectrl_upper2 = &mUpperFrameCtrl[2];
@@ -660,7 +675,11 @@ void daAlink_c::setSwimMoveAnime() {
         field_0x3478 = mpHIO->mSwim.m.mUnderwaterMinAnmSpeed;
         field_0x347c = mpHIO->mSwim.m.mUnderwaterMaxAnmSpeed;
 
+#if defined(DUSK_TARGET_3DS)
+        const bool holdToMash = dusk::options::holdToMash;
+#else
         const bool holdToMash = ALINK_DESKTOP_ORIGINAL(dusk::getSettings().game.holdToMash, false);
+#endif
 
         if (mMaxSpeed < mpHIO->mSwim.m.mUnderwaterMaxSpeed) {
             mMaxSpeed = mpHIO->mSwim.m.mUnderwaterMaxSpeed;
@@ -838,6 +857,11 @@ void daAlink_c::setSwimMoveAnime() {
             s16 var_r24;
             if (checkInputOnR() && !checkEventRun()) {
                 var_r24 = 13653.0f * cM_scos(mStickAngle) IF_ALINK_DESKTOP(* (dusk::getSettings().game.invertAirSwimY ? -1.0f : 1.0f));
+#if defined(DUSK_TARGET_3DS)
+                if (dusk::options::invertAirSwimY) {
+                    var_r24 = -var_r24;
+                }
+#endif
             } else {
                 var_r24 = 0;
             }

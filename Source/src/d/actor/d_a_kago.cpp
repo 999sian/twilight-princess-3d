@@ -5,6 +5,9 @@
 
 #include "d/dolzel_rel.h" // IWYU pragma: keep
 #include "f_pc/f_pc_named_search.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/invertAirSwimX.h"
+#endif
 
 #include "d/actor/d_a_kago.h"
 #include "d/d_camera.h"
@@ -26,6 +29,9 @@
 
 #include "res/Object/E_yc.h"
 #include "res/Object/E_kc.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/invertAirSwimY.h"
+#endif
 
 #define TYPE_TWILIGHT 0
 #define TYPE_NORMAL   1
@@ -3529,6 +3535,11 @@ void daKago_c::action() {
 #else
     mStickX = mDoCPd_c::getStickX3D(PAD_1);
 #endif
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::invertAirSwimX) {
+        mStickX = -mStickX;
+    }
+#endif
     mStickY = mDoCPd_c::getStickY(PAD_1);
 
 #if TARGET_PC && !defined(DUSK_TARGET_3DS)
@@ -3536,6 +3547,10 @@ void daKago_c::action() {
         mStickX = -mStickX;
     }
     if(dusk::getSettings().game.invertAirSwimY) {
+        mStickY = -mStickY;
+    }
+#elif defined(DUSK_TARGET_3DS)
+    if (dusk::options::invertAirSwimY) {
         mStickY = -mStickY;
     }
 #endif

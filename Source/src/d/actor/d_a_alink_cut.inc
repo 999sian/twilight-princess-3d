@@ -3,11 +3,17 @@
  * Player Sword action handling
  */
 
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/easyQuickSpin.h"
+#endif
+
 #include "d/actor/d_a_alink.h"
 #include "d/actor/d_a_b_gnd.h"
 #include "SSystem/SComponent/c_math.h"
 
-#if !defined(DUSK_TARGET_3DS)
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/noSwordRecoil.h"
+#else
 #include "dusk/settings.h"
 #endif
 
@@ -167,7 +173,11 @@ BOOL daAlink_c::checkCutTypeNoBlur() const {
 }
 
 bool daAlink_c::checkCutTurnInput() const {
-    #if TARGET_PC && !defined(DUSK_TARGET_3DS)
+    #if defined(DUSK_TARGET_3DS)
+    if (dusk::options::easyQuickSpin && mDoCPd_c::getHoldR(PAD_1)) {
+        return true;
+    }
+    #elif TARGET_PC
     if (mDoCPd_c::getHoldR(PAD_1) && dusk::getSettings().game.easyQuickSpin) {
         return true;
     }
@@ -379,7 +389,11 @@ BOOL daAlink_c::changeCutReverseProc(daAlink_c::daAlink_ANM i_anmID) {
         return procCutReverseInit(i_anmID);
     }
 
-    #if TARGET_PC && !defined(DUSK_TARGET_3DS)
+    #if defined(DUSK_TARGET_3DS)
+    if (dusk::options::noSwordRecoil) {
+        return FALSE;
+    }
+    #elif TARGET_PC
     if (dusk::getSettings().game.noSwordRecoil) {
         return FALSE;
     }
@@ -824,8 +838,16 @@ BOOL daAlink_c::checkDownAttackState() {
     return false;
 }
 
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/alwaysGreatspin.h"
+#endif
+
 BOOL daAlink_c::checkCutLargeTurnState() const {
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::alwaysGreatspin) {
+        return TRUE;
+    }
+#elif TARGET_PC
     const auto alwaysGreatspinMode = dusk::getSettings().game.alwaysGreatspin.getValue();
     if (alwaysGreatspinMode == dusk::AlwaysGreatspinMode::ALWAYS) {
         return TRUE;

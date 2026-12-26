@@ -32,6 +32,10 @@
 #include "SSystem/SComponent/c_math.h"
 #include "d/d_item.h"
 #include "d/d_meter2_draw.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/gameplay_options.h"
+#include "helpers/options/sunsSong.h"
+#endif
 #include "d/d_pane_class.h"
 #include "d/d_demo.h"
 #include "d/actor/d_a_crod.h"
@@ -55,11 +59,18 @@
 #include "d/actor/d_a_tag_lantern.h"
 #include "d/actor/d_a_horse.h"
 #include "m_Do/m_Do_controller_pad.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/gameplay_options.h"
+#include "helpers/options/moonJump.h"
+#endif
 #include "d/d_bomb.h"
 #include "d/d_meter2_info.h"
 #include "d/actor/d_a_kytag05.h"
 #include "d/actor/d_a_b_mgn.h"
 #include "d/d_tick_profile.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/enableFastIronBoots.h"
+#endif
 #include "d/actor/d_a_npc_bou.h"
 #include "d/actor/d_a_npc_kolin.h"
 #include "f_op/f_op_kankyo_mng.h"
@@ -68,6 +79,9 @@
 #include "d/actor/d_a_canoe.h"
 #include "d/actor/d_a_ni.h"
 #include "d/d_s_play.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/fastRoll.h"
+#endif
 
 #if TARGET_PC
 #include "res/Object/Alink.h"
@@ -1944,6 +1958,19 @@ static dJntColData_c l_wolfJntColData[] = {
 #include "d/actor/d_a_alink_link.inc"
 
 #include "d/actor/d_a_alink_cut.inc"
+
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/armorRupeeDrain.h"
+namespace {
+enum MagicArmorMode3DS : unsigned {
+    ARMOR_NORMAL = 0,
+    ARMOR_ON_DAMAGE = 1,
+    ARMOR_DOUBLE_DEFENSE = 2,
+    ARMOR_INVINCIBLE = 3,
+    ARMOR_COSMETIC = 4,
+};
+}
+#endif
 
 #include "d/actor/d_a_alink_damage.inc"
 
@@ -7602,6 +7629,14 @@ f32 daAlink_c::getMoveGroundAngleSpeedRate() {
     return fabsf((mNormalSpeed * cM_scos(gnd_angle)) / mMaxSpeed);
 }
 
+static bool useFastIronBoots() {
+#if defined(DUSK_TARGET_3DS)
+    return dusk::options::enableFastIronBoots;
+#else
+    return ALINK_DESKTOP_ORIGINAL(dusk::getSettings().game.enableFastIronBoots, false);
+#endif
+}
+
 void daAlink_c::setBlendMoveAnime(f32 i_morf) {
     daPy_frameCtrl_c* framectrl0 = &mUnderFrameCtrl[0];
     daPy_frameCtrl_c* framectrl1 = &mUnderFrameCtrl[1];
@@ -7610,7 +7645,7 @@ void daAlink_c::setBlendMoveAnime(f32 i_morf) {
     f32 sp2C;
     f32 sp28 = mpHIO->mMove.m.mFootPositionRatio;
     BOOL sp24 = checkEventRun();
-    BOOL sp20 = checkBootsMoveAnime(1) IF_ALINK_DESKTOP(&& !dusk::getSettings().game.enableFastIronBoots);
+    BOOL sp20 = checkBootsMoveAnime(1) && !useFastIronBoots();
 
     f32 var_f29;
 
@@ -8123,7 +8158,7 @@ void daAlink_c::setBlendAtnBackMoveAnime(f32 i_morf) {
     daAlink_ANM var_r27;
     daAlink_ANM var_r29;
 
-    if (checkBootsMoveAnime(1) IF_ALINK_DESKTOP(&& !dusk::getSettings().game.enableFastIronBoots)) {
+    if (checkBootsMoveAnime(1) && !useFastIronBoots()) {
         mMaxSpeed = mpHIO->mAtnMove.m.mMaxBackwardsSpeed;
         var_f27 = mpHIO->mAtnMove.m.mMinBackWalkFrame;
         var_f31 = mpHIO->mAtnMove.m.mBackWalkChangeRate;
@@ -9492,6 +9527,13 @@ void daAlink_c::setStickData() {
 #if defined(DUSK_TARGET_3DS)
         // This branch takes input from the player, including an idle pad.
         dusk::companion::notePlayerControl();
+        // Leave L+R+A to normal targeting and shield actions.
+        if (dusk::options::moonJump && (mDoCPd_c::getHold(PAD_1) & 0xFFFF) == (PAD_TRIGGER_R | PAD_BUTTON_A) &&
+            daPy_getPlayerActorClass() == this && dusk::options::inGameplay() && !checkEventRun() &&
+            !dComIfGp_isPauseFlag())
+        {
+            speed.y = 56.0f;
+        }
 #endif
         BOOL usingFishRod = checkFishingRodAndLureItem()
                             && mItemAcKeep.getActor() != NULL
@@ -9536,7 +9578,19 @@ void daAlink_c::setStickData() {
             mItemTrigger |= (daAlink_ITEM_BTN)BTN_A;
         }
         if (mDoCPd_c::getTrigX(PAD_1)) {
-            mItemTrigger |= (daAlink_ITEM_BTN)BTN_X;
+#if defined(DUSK_TARGET_3DS)
+            if (dusk::options::sunsSong && (mDoCPd_c::getHold(PAD_1) & 0xFFFF) == (PAD_TRIGGER_R | PAD_BUTTON_X) &&
+                checkWolf() && daPy_getPlayerActorClass() == this && dusk::options::inGameplay() &&
+                !dComIfGp_isPauseFlag() && dComIfGp_roomControl_getTimePass() && !dKy_darkworld_check() &&
+                !g_env_light.using_time_control_tag && !g_env_light.field_0x130a && checkQuickTransformOK())
+            {
+                // The clock stops fast-forwarding at 06:00 or 19:00. Don't toggle senses as well.
+                g_env_light.time_change_rate = 1.0f;
+            } else
+#endif
+            {
+                mItemTrigger |= (daAlink_ITEM_BTN)BTN_X;
+            }
         }
         if (mDoCPd_c::getTrigY(PAD_1)) {
             mItemTrigger |= (daAlink_ITEM_BTN)BTN_Y;
@@ -9589,11 +9643,9 @@ void daAlink_c::setStickData() {
             } else {
                 mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor;
             }
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
-            if (dusk::getSettings().game.enableFastIronBoots) {
+            if (useFastIronBoots()) {
                 mHeavySpeedMultiplier = 1.0f;
             }
-#endif
             mStickValue *= mHeavySpeedMultiplier;
         } else if (checkBootsOrArmorHeavy()) {
             if (checkZoraWearAbility()) {
@@ -9601,11 +9653,9 @@ void daAlink_c::setStickData() {
             } else {
                 mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mWaterInputFactor;
             }
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
-            if (dusk::getSettings().game.enableFastIronBoots) {
+            if (useFastIronBoots()) {
                 mHeavySpeedMultiplier = 1.0f;
             }
-#endif
             mStickValue *= mHeavySpeedMultiplier;
         } else if ((checkWolf() && field_0x2fbc == 11 && checkWaterPolygonUnder()) ||
                    mGndPolyAtt0 == 11)
@@ -12825,6 +12875,9 @@ BOOL daAlink_c::checkMagicArmorHeavy() const {
         case dusk::MagicArmorMode::COSMETIC:
             return false;
     }
+#elif defined(DUSK_TARGET_3DS)
+    return dusk::options::armorRupeeDrain == ARMOR_NORMAL && checkMagicArmorWearAbility() &&
+           dComIfGs_getRupee() == 0;
 #else
     return checkMagicArmorWearAbility() && dComIfGs_getRupee() == 0;
 #endif
@@ -16223,10 +16276,20 @@ int daAlink_c::procSlideLand() {
     return 1;
 }
 
+#if TARGET_PC
+static f32 getRollSpeedMultiplier() {
+#if defined(DUSK_TARGET_3DS)
+    return dusk::options::fastRoll ? 2.0f : 1.0f;
+#else
+    return dusk::getSettings().game.fastRoll ? 2.0f : 1.0f;
+#endif
+}
+#endif
+
 int daAlink_c::procFrontRollInit() {
     BOOL is_guard_anime = checkUpperGuardAnime();
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
-    const f32 fastRollMultiplier = dusk::getSettings().game.fastRoll ? 2.0f : 1.0f;
+#if TARGET_PC
+    const f32 fastRollMultiplier = getRollSpeedMultiplier();
 #endif
 
     if (mProcID == PROC_FRONT_ROLL && mDemo.getDemoMode() == daPy_demo_c::DEMO_FRONT_ROLL_e) {
@@ -16244,8 +16307,8 @@ int daAlink_c::procFrontRollInit() {
     }
 
     setSingleAnime(ANM_FRONT_ROLL,
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
-                   mpHIO->mFrontRoll.m.mRollAnm.mSpeed * fastRollMultiplier, 
+#if TARGET_PC
+                   mpHIO->mFrontRoll.m.mRollAnm.mSpeed * fastRollMultiplier,
 #else
                    mpHIO->mFrontRoll.m.mRollAnm.mSpeed,
 #endif
@@ -16265,17 +16328,14 @@ int daAlink_c::procFrontRollInit() {
     }
 
     if (checkNoResetFlg0(FLG0_WATER_IN_MOVE)) {
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
-        if (!(dusk::getSettings().game.enableFastIronBoots))
-#endif
-        {
+        if (!useFastIronBoots()) {
             mNormalSpeed *= mpHIO->mItem.mIronBoots.m.mWaterVelocityX;
         }
     } else if (checkHeavyStateOn(TRUE, TRUE)) {
         mNormalSpeed *= mHeavySpeedMultiplier;
     }
 
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
+#if TARGET_PC
     mNormalSpeed *= fastRollMultiplier;
 #endif
 
@@ -16409,10 +16469,7 @@ int daAlink_c::procFrontRollCrashInit() {
     speed.y = mpHIO->mFrontRoll.m.mCrashSpeedV;
 
     if (checkNoResetFlg0(FLG0_WATER_IN_MOVE)) {
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
-        if (!(dusk::getSettings().game.enableFastIronBoots))
-#endif
-        {
+        if (!useFastIronBoots()) {
             mNormalSpeed *= mpHIO->mItem.mIronBoots.m.mWaterVelocityX;
             speed.y *= mpHIO->mItem.mIronBoots.m.mWaterVelocityY;
         }
@@ -16509,8 +16566,8 @@ int daAlink_c::procFrontRollSuccess() {
 
 int daAlink_c::procSideRollInit(int param_0) {
     BOOL is_prev_guardAnm = checkUpperGuardAnime();
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
-    const f32 fastRollMultiplier = dusk::getSettings().game.fastRoll ? 2.0f : 1.0f;
+#if TARGET_PC
+    const f32 fastRollMultiplier = getRollSpeedMultiplier();
 #endif
 
     if (!commonProcInitNotSameProc(PROC_SIDE_ROLL)) {
@@ -16529,7 +16586,7 @@ int daAlink_c::procSideRollInit(int param_0) {
     }
 
     setSingleAnime(anmID, 
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
+#if TARGET_PC
                    mpHIO->mGuard.mTurnMove.m.mSideRollAnmSpeed * fastRollMultiplier,
 #else
                    mpHIO->mGuard.mTurnMove.m.mSideRollAnmSpeed,
@@ -16540,16 +16597,13 @@ int daAlink_c::procSideRollInit(int param_0) {
     mNormalSpeed = mpHIO->mGuard.mTurnMove.m.mSideRollSpeed;
 
     if (checkNoResetFlg0(FLG0_WATER_IN_MOVE)) {
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
-        if (!(dusk::getSettings().game.enableFastIronBoots))
-#endif
-        {
+        if (!useFastIronBoots()) {
             mNormalSpeed *= mpHIO->mItem.mIronBoots.m.mWaterVelocityX;
         }
     } else if (checkHeavyStateOn(TRUE, TRUE)) {
         mNormalSpeed *= mHeavySpeedMultiplier;
     }
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
+#if TARGET_PC
     mNormalSpeed *= fastRollMultiplier;
 #endif
 
@@ -18952,6 +19006,9 @@ int daAlink_c::execute() {
             // This handles rupee drain and transitions between rupees/no rupees
             // We can skip all of that if the magic armor doesn't use rupees
             if (dusk::getSettings().game.armorRupeeDrain.getValue() == dusk::MagicArmorMode::NORMAL && checkMagicArmorWearAbility() && mClothesChangeWaitTimer == 0) {
+#elif defined(DUSK_TARGET_3DS)
+            if (dusk::options::armorRupeeDrain == ARMOR_NORMAL && checkMagicArmorWearAbility() &&
+                mClothesChangeWaitTimer == 0) {
 #else
             if (checkMagicArmorWearAbility() && mClothesChangeWaitTimer == 0) {
 #endif

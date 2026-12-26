@@ -8,6 +8,9 @@
 #include "d/d_meter2_draw.h"
 #include "d/d_native_spike.h"
 #include "helpers/platform_features.h"
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/recordingMode.h"
+#endif
 #if TARGET_PC
 #include "dusk/game_clock.h"
 #include "dusk/version.hpp"
@@ -29,6 +32,7 @@
 #include <cstring>
 #if defined(DUSK_TARGET_3DS)
 #include "d/d_meter2.h"
+#include "helpers/options/minimalHUD.h"
 #include "../../platforms/3ds/runtime/companion_bridge.hpp"
 #include "../../platforms/3ds/runtime/player_options.hpp"
 #include <algorithm>
@@ -857,6 +861,23 @@ void dMeter2Draw_c::draw() {
     // While the companion owns the lower screen, the top screen skips the
     // panes it shows (state is still computed; only drawing is skipped).
     const bool companionHud = dusk::companion::hudOnLowerScreen();
+    if (dusk::options::recordingMode && companionHud && !dComIfGp_isPauseFlag() &&
+        !dComIfGp_event_runCheck() && !dMsgObject_isTalkNowCheck() &&
+        dMeter2Info_getWindowStatus() == 0 && dComIfGs_getLife() > 6 && dComIfGp_getItemNowLife() > 6) {
+        // The ordinary A/B hints are expendable; contextual actions and the
+        // separate emphasis, scope and minigame overlays must stay playable.
+        const u8 a = dComIfGp_getDoStatus();
+        const u8 b = dComIfGp_getAStatus();
+        if ((a == BUTTON_STATUS_NONE || a == BUTTON_STATUS_UNK_121 || a == BUTTON_STATUS_DASH ||
+             a == BUTTON_STATUS_ATTACK || a == BUTTON_STATUS_PUT_AWAY) &&
+            (b == BUTTON_STATUS_NONE || b == BUTTON_STATUS_UNK_38 || b == BUTTON_STATUS_ATTACK) &&
+            !isEmphasisA() && !isEmphasisB()) {
+            // Keep the oxygen warning and light-drop animation on their normal clock.
+            dusk::game_clock::PresentationFramesScope pictureOnly(dusk::game_clock::picture_frames());
+            hudReplayStep();
+            return;
+        }
+    }
     drawScreenWithCompanionPartition(graf_ctx);
 #if defined(DUSK_GAME_DIAGNOSTICS)
     DUSK_SPIKE_MARK("panes");
@@ -1075,10 +1096,27 @@ void dMeter2Draw_c::drawScreenWithCompanionPartition(J2DGrafContext* i_graf) {
     // corner it would sit on the window, so the top screen leaves it out.
     // The item wheel (2) places A/B itself and keeps them.
     const u8 window = dMeter2Info_getWindowStatus();
-    CPaneMgr* const pausedCluster = window != 0 && window != 2 ? mpButtonParent : NULL;
+    CPaneMgr* hiddenCluster = window != 0 && window != 2 ? mpButtonParent : NULL;
+    CPaneMgr* hiddenLife = NULL;
+    if (dusk::options::minimalHUD && window == 0 && !dComIfGp_isPauseFlag() &&
+        !dComIfGp_event_runCheck() && !dMsgObject_isTalkNowCheck()) {
+        // The low-heart alarm starts at six quarter hearts. Keep damage and healing visible.
+        const u16 life = dComIfGs_getLife();
+        if (life > 6 && dComIfGp_getItemNowLife() == life) {
+            hiddenLife = mpLifeParent;
+        }
+        // Link's front roll is 121 (ROLL is the wolf's stone prompt); 38 is the idle sword.
+        const u8 a = dComIfGp_getDoStatus();
+        const u8 b = dComIfGp_getAStatus();
+        if ((a == BUTTON_STATUS_NONE || a == BUTTON_STATUS_UNK_121 || a == BUTTON_STATUS_DASH) &&
+            (b == BUTTON_STATUS_NONE || b == BUTTON_STATUS_UNK_38 || b == BUTTON_STATUS_ATTACK) &&
+            !isEmphasisA() && !isEmphasisB() && field_0x608 <= 0.0f && field_0x60c <= 0.0f) {
+            hiddenCluster = mpButtonParent;
+        }
+    }
     CPaneMgr* lowerPanes[] = {mpMagicParent, mpRupeeKeyParent, mpButtonXY[0], mpButtonXY[1],
         mpItemXY[0], mpItemXY[1], mpButtonCrossParent, mpButtonMidona, mpButtonXY[2],
-        mpTextXY[0], mpTextXY[1], pausedCluster};
+        mpTextXY[0], mpTextXY[1], hiddenCluster, hiddenLife};
     const int count = sizeof(lowerPanes) / sizeof(lowerPanes[0]);
     bool wasVisible[count];
     for (int i = 0; i < count; i++) {
