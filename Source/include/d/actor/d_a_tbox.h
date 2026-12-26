@@ -195,6 +195,12 @@ public:
     /* 0xA00 */ Mtx mDrawMtx;
 #if TARGET_PC
     u8 mOriginalItemNo;
+#if defined(DUSK_RANDO)
+    request_of_phase_process_class mPreviewPhase{};
+    const char* mPreviewArc = nullptr;
+    class daItemBase_c* mPreview = nullptr;
+    u8 mPreviewItem = 0xff;
+#endif
 #endif
 };
 
