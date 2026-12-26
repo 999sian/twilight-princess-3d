@@ -22,6 +22,13 @@
 #include "d/actor/d_a_obj_tks.h"
 #include "d/actor/d_a_npc_tkc.h"
 #include <cstring>
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/restoreWiiGlitches.h"
+#endif
+
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/noReturnRupees.h"
+#endif
 
 #if TARGET_PC && !defined(DUSK_TARGET_3DS)
 #include "dusk/game_mode.hpp"
@@ -1249,6 +1256,9 @@ BOOL daAlink_c::checkFinalBattle() {
 
 BOOL daAlink_c::checkRestartDead(int i_dmgAmount, BOOL i_checkZoraMag) {
     i_dmgAmount *= (int)damageMagnification(i_checkZoraMag, 1);
+#if defined(DUSK_TARGET_3DS)
+    i_dmgAmount = magicArmorLifeDamage(*this, i_dmgAmount);
+#endif
 
     if (mProcID != PROC_DEAD && i_dmgAmount >= dComIfGs_getLife() && !checkMagicArmorNoDamage() &&
         !dComIfGs_checkBottle(dItemNo_FAIRY_e))
@@ -2247,11 +2257,15 @@ void daAlink_c::setGetSubBgm(int i_itemNo) {
 }
 
 BOOL daAlink_c::checkTreasureRupeeReturn(int i_itemNo) const {
-    #if TARGET_PC && !defined(DUSK_TARGET_3DS)
+#if defined(DUSK_TARGET_3DS)
+    if (dusk::options::noReturnRupees) {
+        return FALSE;
+    }
+#elif TARGET_PC
     if (dusk::getSettings().game.noReturnRupees) {
         return FALSE;
     }
-    #endif
+#endif
 
     static const int dummy = 0;
 
@@ -4441,7 +4455,9 @@ bool daAlink_c::checkAcceptWarp() {
      * Fixed in versions above Wii USA Rev 0 by checking FLG0_WATER_IN_MOVE
      */
     if (mLinkAcch.ChkGroundHit() && !checkModeFlg(MODE_PLAYER_FLY)
-        #if TARGET_PC && !defined(DUSK_TARGET_3DS)
+        #if defined(DUSK_TARGET_3DS)
+        && (dusk::options::restoreWiiGlitches || !checkNoResetFlg0(FLG0_WATER_IN_MOVE))
+        #elif TARGET_PC
         && (dusk::getSettings().game.restoreWiiGlitches || !checkNoResetFlg0(FLG0_WATER_IN_MOVE))
         #elif VERSION != VERSION_WII_USA_R0
         && !checkNoResetFlg0(FLG0_WATER_IN_MOVE)
@@ -4452,7 +4468,9 @@ bool daAlink_c::checkAcceptWarp() {
          * Fixed in versions above Wii USA Rev 0 by checking getSlidePolygon
          */
         if (
-            #if TARGET_PC && !defined(DUSK_TARGET_3DS)
+            #if defined(DUSK_TARGET_3DS)
+            (dusk::options::restoreWiiGlitches || !getSlidePolygon(&plane)) &&
+            #elif TARGET_PC
             (dusk::getSettings().game.restoreWiiGlitches || !getSlidePolygon(&plane)) &&
             #elif VERSION != VERSION_WII_USA_R0
             !getSlidePolygon(&plane) &&

@@ -8,13 +8,19 @@
 #include "d/actor/d_a_horse.h"
 #include "d/actor/d_a_crod.h"
 #include "d/d_msg_object.h"
-#if TARGET_PC && !defined(DUSK_TARGET_3DS)
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/damageMultiplier.h"
+#elif TARGET_PC
 #include "d/actor/d_a_obj_carry.h"
 #include "dusk/achievements.h"
 #endif
 
 #if DEBUG
 #include "d/d_s_menu.h"
+#endif
+
+#if defined(DUSK_TARGET_3DS)
+#include "helpers/options/instantDeath.h"
 #endif
 
 s16 daAlink_c::getFreezeR() const {
@@ -146,6 +152,12 @@ bool daAlink_c::setThrowDamage(s16 param_0, f32 param_1, f32 param_2, int param_
 }
 
 f32 daAlink_c::damageMagnification(BOOL i_checkZoraMag, int param_1) {
+    #if defined(DUSK_TARGET_3DS)
+    if (dusk::options::instantDeath) {
+        return 9999.0f;
+    }
+    #endif
+
     f32 base_mag;
 
     if (param_1 == 0 && checkNoResetFlg3(FLG3_UNK_40000000) &&
@@ -156,7 +168,9 @@ f32 daAlink_c::damageMagnification(BOOL i_checkZoraMag, int param_1) {
         base_mag = 1.0f;
     }
 
-    #if TARGET_PC && !defined(DUSK_TARGET_3DS)
+    #if defined(DUSK_TARGET_3DS)
+    base_mag *= 1u + dusk::options::damageMultiplier;
+    #elif TARGET_PC
     if (dusk::getSettings().game.instantDeath) {
         return 9999.0f; // don't need to multiply this further, 9999 is plenty
     }
@@ -196,6 +210,10 @@ int daAlink_c::setDamagePoint(int i_dmgAmount, BOOL i_checkZoraMag, BOOL i_setDm
         if(dusk::getSettings().game.armorRupeeDrain.getValue() == dusk::MagicArmorMode::INVINCIBLE) {
             i_dmgAmount = 0;
         }
+#elif defined(DUSK_TARGET_3DS)
+        if (dusk::options::armorRupeeDrain == ARMOR_INVINCIBLE) {
+            i_dmgAmount = 0;
+        }
 #endif
         dComIfGp_setItemRupeeCount(-i_dmgAmount * 10);
     } else
@@ -207,6 +225,8 @@ int daAlink_c::setDamagePoint(int i_dmgAmount, BOOL i_checkZoraMag, BOOL i_setDm
         if(checkMagicArmorWearAbility() && dusk::getSettings().game.armorRupeeDrain.getValue() == dusk::MagicArmorMode::DOUBLE_DEFENSE) {
             i_dmgAmount /= 2;
         }
+#elif defined(DUSK_TARGET_3DS)
+        i_dmgAmount = magicArmorLifeDamage(*this, i_dmgAmount);
 #endif
         dComIfGp_setItemLifeCount(-i_dmgAmount, 0);
     }
@@ -304,6 +324,21 @@ BOOL daAlink_c::checkMagicArmorNoDamage() {
         case dusk::MagicArmorMode::COSMETIC:
             return false;
     }
+#elif defined(DUSK_TARGET_3DS)
+    if (!checkMagicArmorWearAbility()) {
+        return false;
+    }
+    switch (dusk::options::armorRupeeDrain) {
+        case ARMOR_NORMAL:
+        case ARMOR_ON_DAMAGE:
+            return dComIfGs_getRupee() != 0;
+        case ARMOR_INVINCIBLE:
+            return true;
+        case ARMOR_DOUBLE_DEFENSE:
+        case ARMOR_COSMETIC:
+            return false;
+    }
+    return false;
 #else
     return checkMagicArmorWearAbility() && !checkMagicArmorHeavy();
 #endif
