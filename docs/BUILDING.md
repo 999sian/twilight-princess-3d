@@ -74,6 +74,14 @@ git clone --depth 1 --branch v2.0.2 https://github.com/TwilitRealm/dusklight.git
 git -C Build/dusk submodule update --init --depth 1 extern/aurora
 ```
 
+### Generate and play in one application
+
+Use the `Build/device-game` command below with `-DDUSK_RANDO_INTEGRATED=ON`
+instead of `-DDUSK_RANDO_ON_DEVICE=ON`. Only the game 3DSX is needed.
+It opens the seed menu before allocating the game arena. Generate or select
+a run, then press **START** to play or **B** to exit. Restart the game to
+switch runs. This option trades 3 MiB of cutscene prefetch for the generator.
+
 ### Generate and select runs on New 3DS
 
 Build once. The companion uses the console's memory for the world generator

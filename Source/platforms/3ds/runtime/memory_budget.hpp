@@ -84,7 +84,13 @@ inline constexpr std::uint32_t libcHeapBytes = 75 * MiB;
 inline constexpr std::uint32_t readAheadBytes = 0;
 inline constexpr std::uint32_t linearHeapBytes = 18 * MiB;
 #else
+#if defined(DUSK_RANDO_INTEGRATED)
+// Pay for the solver and its embedded logic with optional model prefetch,
+// not the game arena or the ordinary texture/command budget.
+inline constexpr std::uint32_t readAheadBytes = 2 * MiB;
+#else
 inline constexpr std::uint32_t readAheadBytes = 5 * MiB;
+#endif
 inline constexpr std::uint32_t linearHeapBytes = 24 * MiB + readAheadBytes;
 #endif
 

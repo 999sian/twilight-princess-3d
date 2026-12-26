@@ -17,12 +17,14 @@ void editSettings(Config&);
 RandomizerContext WriteSeedData(randomizer::logic::world::World*);
 store::Bytes packSeed(const RandomizerContext&);
 
+#ifndef DUSK_RANDO_INTEGRATED
 // The solver runs before play, with no game arena, audio heap or GPU queues.
 extern "C" {
 u32 __stacksize__ = 2u << 20;
 u32 __ctru_heap_size = 96u << 20;
 u32 __ctru_linear_heap_size = 4u << 20;
 }
+#endif
 PrintConsole topScreen{}, bottomScreen{};
 static bool generating;
 static std::filesystem::path dataPath;
@@ -167,7 +169,7 @@ void chooseRun() {
         if (keys & (KEY_UP | KEY_DOWN)) pos = (pos + int(runs.size()) + (keys & KEY_UP ? -1 : 1)) % int(runs.size());
     }
 }
-void menu() {
+bool menu() {
     directory("sdmc:/3ds");
     directory("sdmc:/3ds/zeldatp");
     directory(store::root);
@@ -192,14 +194,30 @@ void menu() {
             std::printf("%.45s", it == runs.end() ? "No seed selected" : it->name.c_str());
             std::printf("\x1b[25;3HOfficial generator 1.0.5  /  New 3DS");
             bottom();
-            std::printf("\x1b[33;1mA\x1b[0m   Generate and select\n\n  X   Enter a seed name\n  Y   Random name\n\n  R   Randomizer settings\n  L   Saved runs\n\n  START   Exit\n\n\n  Open Twilight Princess 3D after\n  selecting a run. Each run has\n  its own save files.");
+            std::printf("\x1b[33;1mA\x1b[0m   Generate and select\n\n  X   Enter a seed name\n  Y   Random name\n\n  R   Randomizer settings\n  L   Saved runs\n");
+#ifdef DUSK_RANDO_INTEGRATED
+            std::printf("\n  \x1b[33;1mSTART   Play selected run\x1b[0m\n  B       Exit\n");
+#else
+            std::printf("\n  START   Exit\n\n  Open Twilight Princess 3D after\n  selecting a run.\n");
+#endif
+            std::printf("\n  Each run has its own save files.");
             present();
         }
         gspWaitForVBlank();
         hidScanInput();
         const auto keys = hidKeysDown();
         redraw = keys != 0;
+#ifdef DUSK_RANDO_INTEGRATED
+        if (keys & KEY_B) break;
+        if (keys & KEY_START) {
+            store::Bytes check;
+            if (store::load(store::selected(), check)) return true;
+            notice("NO VALID RUN", "Generate a seed or select a saved run.");
+            continue;
+        }
+#else
         if (keys & KEY_START) break;
+#endif
         try {
             if (keys & KEY_A) {
                 generating = true;
@@ -210,7 +228,11 @@ void menu() {
                 present();
                 const auto name = generate(config);
                 generating = false;
+#ifdef DUSK_RANDO_INTEGRATED
+                notice("RUN SELECTED", name + "\n\n  Return and press START to play.");
+#else
                 notice("RUN SELECTED", name + "\n\n  Launch Twilight Princess 3D to play.");
+#endif
             } else if (keys & KEY_R) {
                 editSettings(config);
                 saveConfig(config);
@@ -236,6 +258,7 @@ void menu() {
             notice("GENERATION OR SD ERROR", error.what());
         }
     }
+    return false;
 }
 } // namespace
 
@@ -247,6 +270,22 @@ void seedProgress(const char* message) {
     gfxSwapBuffers();
 }
 
+#ifdef DUSK_RANDO_INTEGRATED
+bool chooseRandomizerRun() {
+    consoleInit(GFX_TOP, &topScreen);
+    consoleInit(GFX_BOTTOM, &bottomScreen);
+    char original[512];
+    if (!getcwd(original, sizeof(original))) return false;
+    try {
+        const bool play = menu();
+        if (chdir(original)) throw std::runtime_error("Cannot restore the game directory");
+        return play;
+    } catch (const std::exception& error) {
+        notice("STARTUP ERROR", error.what());
+        return false;
+    }
+}
+#else
 int main() {
     osSetSpeedupEnable(true);
     gfxInitDefault();
@@ -259,3 +298,4 @@ int main() {
     }
     gfxExit();
 }
+#endif
