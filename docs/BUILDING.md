@@ -113,11 +113,29 @@ python3 Tools/3ds/build_public.py --profile game --build-dir Build/device-game \
    close the game and return to Dusklight Seeds. No PC or recompilation is
    needed between runs.
 
+Press **SELECT** in the seed menu for **Standard**, **Quick start**,
+**Shops and dungeons**, or **Wide item pool**. Use **X** to save the current
+rules, inventory, exclusions, mixed pools and spoiler preference as a named
+profile. Choose a new name each time; profiles are not overwritten.
+**A** applies the highlighted settings, keeping your seed name and existing
+runs. **B** cancels. Custom profiles live under `randomizer/profiles/`.
+
 The companion keeps `settings.yaml`, `preferences.yaml`, `seeds/<hash>/seed.dat`,
 the selection `active.txt` and `<id>/run.bin` in `sdmc:/3ds/zeldatp/randomizer/`.
 The game checks the selected run before mounting a card; if it is missing or
 damaged, select another run or regenerate it. Do not delete a run folder to
 clear a selection: it also holds the saves.
+
+### Share the current seed and settings
+
+Press **D-pad Right** in Dusklight Seeds. Scan the QR with another console
+(**A**) or export with **X** to `sdmc:/3ds/zeldatp/randomizer/share.txt`.
+Copy that file to another SD card and press **Y** to import it. **A** confirms
+the new settings and **B** cancels. Generate the run to play it. The code shares
+your current settings and name, not save files, placements or a selected older
+run. It includes the spoiler preference because that affects generation.
+A bare official v1.0.5 permalink in `share.txt` assumes spoiler logging is on.
+Plandomizer files are not included.
 
 ### Build a fixed seed on a computer
 
@@ -148,6 +166,15 @@ python3 Tools/3ds/build_public.py --profile game --build-dir Build/seed-game \
 Use `Build/seed-game/dusklight-native.3dsx` for that seed. Its ID is printed
 at configure time. This build ignores the companion's selection.
 
+### Track a run
+
+Tap **Track** (the seed name at the top of the lower screen) during play.
+**Filter / Gear** cycles through all flag-backed checks, remaining checks,
+collected checks and acquired equipment. This includes unshuffled locations;
+it does not reveal rewards. **Prev** and **Next** page through each list.
+Tap the header to close. The tracker reads the active quest's save flags,
+including starting grants and checks set by the prologue skip.
+
 ### Saves and compatibility
 
 In either mode all three files use the same run. The lower screen shows the
@@ -155,6 +182,11 @@ seed name. Saves and backups are separate under `sdmc:/3ds/zeldatp/randomizer/<i
 then the normal region and Card A folders.
 Do not import ordinary saves into this folder or share saves across seeds.
 Keep a separate build directory for vanilla play.
+
+In randomizer builds, closed treasure chests show a rotating preview of the
+reward resolved when the chest loads, using the game's own item models.
+Supplies use cool lighting and equipment uses warm lighting. Traps keep their
+disguises. A missing preview model does not replace the actual reward.
 
 The game uses the external generator, reward logic, flow and stage edits,
 and gameplay callbacks. The desktop seed picker, mod browser, tracker and
