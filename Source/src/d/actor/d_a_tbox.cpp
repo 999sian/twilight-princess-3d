@@ -1822,10 +1822,10 @@ cPhs_Step daTbox_c::create1st() {
             dusk::mods::item_give_tag_chest(getTboxNo()), mOriginalItemNo, this);
         const u8 resolvedItem = reward.item;
         if (reward.was_resolved && !checkOpen()) {
-            mPreviewItem = reward.display_item;
-            const s16 model = dItem_data::getFieldArc(mPreviewItem)
-                ? dItem_data::getItemBmdName(mPreviewItem) : dItem_data::getBmdName(mPreviewItem);
-            if (model >= 0) mPreviewArc = dItem_fieldModelArc(mPreviewItem);
+            const u8 item = reward.display_item;
+            const s16 model = dItem_data::getFieldArc(item)
+                ? dItem_data::getItemBmdName(item) : dItem_data::getBmdName(item);
+            if (model >= 0) mPreviewItem = item;
         }
 #else
         const u8 resolvedItem = dusk::mods::item_check_chest(getTboxNo(), mOriginalItemNo, this);
@@ -1850,10 +1850,21 @@ cPhs_Step daTbox_c::create1st() {
     }
 
 #if defined(DUSK_RANDO)
+    // Keep registration separate from sync: resLoad resets its phase on
+    // failure, losing the information resDelete needs to release a reference.
+    if (!mPreviewArc && mPreviewItem != 0xff) {
+        const char* arc = dItem_fieldModelArc(mPreviewItem);
+        if (arc && dComIfG_setObjectRes(arc, u8(0), NULL)) mPreviewArc = arc;
+        else mPreviewItem = 0xff;
+    }
     if (mPreviewArc) {
-        const int state = dComIfG_resLoad(&mPreviewPhase, mPreviewArc);
-        if (state == cPhs_ERROR_e) mPreviewArc = nullptr;
-        else if (state != cPhs_COMPLEATE_e) return static_cast<cPhs_Step>(state);
+        const int state = dComIfG_syncObjectRes(mPreviewArc);
+        if (state > 0) return cPhs_INIT_e;
+        if (state < 0) {
+            dComIfG_deleteObjectResMain(mPreviewArc);
+            mPreviewArc = nullptr;
+            mPreviewItem = 0xff;
+        }
     }
 #endif
     step = MoveBGCreate(model_info->mArcName, model_info->mClosedDzbResNo,
@@ -1958,7 +1969,7 @@ int daTbox_c::Draw() {
 
 int daTbox_c::Delete() {
 #if defined(DUSK_RANDO)
-    if (mPreviewArc) dComIfG_resDelete(&mPreviewPhase, mPreviewArc);
+    if (mPreviewArc) dComIfG_deleteObjectResMain(mPreviewArc);
 #endif
     if (mpBgCollision != NULL) {
         dComIfG_Bgsp().Release(mpBgCollision);
