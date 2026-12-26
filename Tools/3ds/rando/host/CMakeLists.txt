@@ -63,7 +63,6 @@ target_compile_definitions(dusk_seed PRIVATE RANDOMIZER_ONLY TARGET_PC=1
     FULL_RANDOMIZER_VERSION="v1.0.5-HEAD-275ed87" RANDO_DATA_PATH="generator/data/" SOURCE_PATH_SIZE=0)
 set_target_properties(dusk_seed PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 if(on_device)
-    set(native "${CMAKE_CURRENT_SOURCE_DIR}/../../../../Source/platforms/3ds")
     FetchContent_Declare(qrgen URL https://codeload.github.com/nayuki/QR-Code-generator/tar.gz/refs/tags/v1.8.0
         URL_HASH SHA256=2ec0a4d33d6f521c942eeaf473d42d5fe139abcfa57d2beffe10c5cf7d34ae60)
     FetchContent_Declare(quirc URL https://codeload.github.com/dlbeer/quirc/tar.gz/refs/tags/v1.2
@@ -73,6 +72,7 @@ if(on_device)
         "${quirc_SOURCE_DIR}/lib/quirc.c" "${quirc_SOURCE_DIR}/lib/identify.c"
         "${quirc_SOURCE_DIR}/lib/decode.c" "${quirc_SOURCE_DIR}/lib/version_db.c")
     target_include_directories(dusk_seed PRIVATE "${qrgen_SOURCE_DIR}/c" "${quirc_SOURCE_DIR}/lib")
+    set(native "${CMAKE_CURRENT_SOURCE_DIR}/../../../../Source/platforms/3ds")
     target_sources(dusk_seed PRIVATE device.cpp settings.cpp pack.cpp "${native}/native/game_source.cpp")
     # The desktop SDK's endian.h doesn't recognise little-endian ARM32.
     target_include_directories(dusk_seed BEFORE PRIVATE "${native}/../../include"
