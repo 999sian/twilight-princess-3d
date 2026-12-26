@@ -318,11 +318,11 @@ void menu() {
                 const auto name = generate(config);
                 generating = false;
                 notice("RUN SELECTED", name + "\n\n  Launch Twilight Princess 3D to play.");
-            } else if (keys & KEY_SELECT) {
-                profiles(config);
             } else if (keys & KEY_R) {
                 editSettings(config);
                 saveConfig(config);
+            } else if (keys & KEY_SELECT) {
+                profiles(config);
             } else if (keys & KEY_L) {
                 chooseRun();
             } else if (keys & KEY_Y) {
