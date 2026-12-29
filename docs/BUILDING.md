@@ -78,9 +78,13 @@ git -C Build/dusk submodule update --init --depth 1 extern/aurora
 
 Use the `Build/device-game` command below with `-DDUSK_RANDO_INTEGRATED=ON`
 instead of `-DDUSK_RANDO_ON_DEVICE=ON`. Only the game 3DSX is needed.
-It opens the seed menu before allocating the game arena. Generate or select
-a run, then press **START** to play or **B** to exit. Restart the game to
-switch runs. This option trades 3 MiB of cutscene prefetch for the generator.
+The game boots normally to the title and file-select screen. Press **Y** on
+the file-select screen to open the randomizer menu: switch between **Vanilla**
+and **Randomizer** saves, choose a saved run, edit all generator settings, or
+generate a new seed in place. Generation runs in the background while the
+file-select screen stays visible. The selected mode and run persist across
+boots. This option trades optional cutscene prefetch for the generator's
+temporary memory pool.
 
 ### Generate and select runs on New 3DS
 

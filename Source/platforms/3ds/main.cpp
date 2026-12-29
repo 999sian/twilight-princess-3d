@@ -572,9 +572,6 @@ void flushCache(void* memory, std::uint32_t size) {
 }
 void setGameCacheFlush(bool forward) { gameCacheFlush = forward; }
 }
-#if defined(DUSK_RANDO_INTEGRATED)
-bool chooseRandomizerRun();
-#endif
 int main() {
     using namespace dusk::native;
     installExceptionLogger();
@@ -587,20 +584,8 @@ int main() {
     }
     gfxInitDefault(); gfxSet3D(false); consoleInit(GFX_BOTTOM, nullptr); graphicsReady = true;
     if (!supported) fatal("New Nintendo 3DS is required");
-#if defined(DUSK_RANDO_INTEGRATED)
-    // Before allocating the game arena, audio buffers or model caches.
-    if (!chooseRandomizerRun()) {
-        gfxExit();
-        return 0;
-    }
-    // The text consoles use RGB565, single-buffered. Restore the game's
-    // framebuffer formats before any PICA work or lower-screen rendering.
-    gfxExit();
-    gfxInitDefault(); gfxSet3D(false); consoleInit(GFX_BOTTOM, nullptr);
-#endif
 #if defined(DUSK_RANDO_ON_DEVICE)
-    if (!dusk::rando::loadSelection())
-        fatal("No valid seed selected.\nOpen Dusklight Seeds to generate\nor select a run.");
+    dusk::rando::restoreMode();
 #endif
 #ifdef DUSK_GAME_STARTUP
     startBetaScreen();

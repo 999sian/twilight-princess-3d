@@ -63,7 +63,7 @@ target_compile_definitions(dusk_seed PRIVATE RANDOMIZER_ONLY TARGET_PC=1
 set_target_properties(dusk_seed PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 if(on_device)
     set(native "${CMAKE_CURRENT_SOURCE_DIR}/../../../../Source/platforms/3ds")
-    target_sources(dusk_seed PRIVATE device.cpp settings.cpp pack.cpp)
+    target_sources(dusk_seed PRIVATE device.cpp settings.cpp pack.cpp generator_heap.cpp)
     # The desktop SDK's endian.h doesn't recognise little-endian ARM32.
     target_include_directories(dusk_seed BEFORE PRIVATE "${native}/../../include"
         "${native}/runtime" "${DEVKITPRO}/libctru/include")
